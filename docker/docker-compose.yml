@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: food_tracker
+      POSTGRES_USER: food_tracker
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U food_tracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://food_tracker:${DB_PASSWORD:-password123}@db:5432/food_tracker
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      SENDER_EMAIL: ${SENDER_EMAIL}
+      SENDER_PASSWORD: ${SENDER_PASSWORD}
+      SCHEDULE_HOUR: ${SCHEDULE_HOUR:-9}
+      SCHEDULE_MINUTE: ${SCHEDULE_MINUTE:-0}
+      TIMEZONE: ${TIMEZONE:-Europe/London}
+      DEBUG: ${DEBUG:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_data:
