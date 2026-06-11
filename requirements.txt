@@ -1,5 +1,4 @@
 # Core dependencies
-Python>=3.9
 
 # Web framework
 fastapi==0.104.1
